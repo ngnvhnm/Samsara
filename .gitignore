@@ -7,9 +7,13 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+environment/
 
 # Videos
 *.mp4
 
 # MAC Stuff
 *.DS_Store
+
+
+*.out
