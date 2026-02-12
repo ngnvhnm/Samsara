@@ -6,7 +6,7 @@ import ollama
 from openai import OpenAI
 
 def send_to_gpt(img, prompt, examples=[]):
-        api = "YOUR API KEY"
+        api = ""
 
         # Complete chat for given examples
         example_chat = []
@@ -43,7 +43,7 @@ def send_to_gpt(img, prompt, examples=[]):
         }
 
         payload = {
-            "model": "gpt-4o-mini",
+            "model": "gpt-4.1",
             "messages": [
                 *example_chat,
                 {
@@ -70,7 +70,7 @@ def send_to_gpt(img, prompt, examples=[]):
             return response.json()["choices"][0]["message"]["content"]
 
         except Exception as ex:
-            return "Failed with exception: " + str(ex), "gpt-4o-mini"
+            return "Failed with exception: " + str(ex), "gpt-4.1"
 
 def send_to_ollama(model, img, prompt, examples=[]):
     
@@ -147,7 +147,7 @@ def send_to_vllm(model, img, prompt):
 def prompt_llm(llm, img, prompt, examples=[]):
 
     match llm:
-        case "gpt-4o-mini":
+        case "gpt-4.1":
             return send_to_gpt(img, prompt, examples)
         case "llava-latest":
             return send_to_ollama("llava", img, prompt, examples)

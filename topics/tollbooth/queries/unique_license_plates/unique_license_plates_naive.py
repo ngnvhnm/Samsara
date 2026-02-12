@@ -45,7 +45,7 @@ class MapDecodeStream(MapFunction):
         decoded_image = base64.b64decode(decoded_data["frame"])
         np_data = np.fromstring(decoded_image,np.uint8)
         image = cv.imdecode(np_data, cv.IMREAD_UNCHANGED)
-
+        
         return {
             "image" : image,
             "frame_id": decoded_data["frame_id"],
