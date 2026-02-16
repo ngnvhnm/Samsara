@@ -1,4 +1,4 @@
-#!/usr/bin/bash 
+#!/bin/bash 
 
 # Configurable variables
 ENV_DIR="environment"
@@ -11,8 +11,8 @@ CURRENT_DIR="$(pwd)"
 
 CONFIG="config.json"
 
-#RUN_TOPIC=$(jq -r '.run_topic' "$CONFIG")
-RUN_TOPIC=$1
+RUN_TOPIC=$(jq -r '.run_topic' "$CONFIG")
+#RUN_TOPIC=$1
 
 # System config
 FPS=$(jq -r '.system.input_fps' "$CONFIG")
@@ -51,9 +51,9 @@ echo "+-------- CONFIG END --------+"
 echo
 
 # Set JAVA_HOME variable
-export JAVA_HOME="$PWD/$ENV_DIR/jdk-17.0.9"
+export JAVA_HOME="$PWD/$ENV_DIR/jdk-17.0.9.jdk/Contents/Home"
 export PATH="$JAVA_HOME/bin:$PATH"
-echo "Set JAVA_HOME to $PWD/$ENV_DIR/jdk-17.0.9" 
+echo "Set JAVA_HOME to $PWD/$ENV_DIR/jdk-17.0.9.jdk/Contents/Home" 
 echo 
 
 # Clean old Kafka logs
@@ -111,9 +111,10 @@ sleep 5
 
 # Read queries and their job paths
 declare -A QUERIES
-
+QUERY_KEYS=()
 while IFS="=" read -r key value; do
     QUERIES["$key"]="$value"
+    QUERY_KEYS+=("$key")
 done < <(
     jq -r --arg run_topic "$RUN_TOPIC" '.topics[$run_topic].queries | to_entries[] | "\(.key)=\(.value)"' "$CONFIG"
 
@@ -121,22 +122,23 @@ done < <(
 
 echo
 echo "Stopping running Flink clusters."
-"$ENV_DIR/flink-1.20.1/bin/stop-cluster.sh"
+"$ENV_DIR/flink-1.20.3/bin/stop-cluster.sh"
 
 echo 
 echo "+---------- QUERIES ----------+"
 
 for QUERY in "${!QUERIES[@]}"; do
+    QUERY="${QUERY_KEYS[$QUERY]}"
     echo
     echo "Processing query: $QUERY - ${QUERIES[$QUERY]}."
 
     # Start Flink cluster
     echo
-    "$ENV_DIR/flink-1.20.1/bin/start-cluster.sh"
+    "$ENV_DIR/flink-1.20.3/bin/start-cluster.sh"
 
     sleep 30
 
-    nohup "$ENV_DIR/flink-1.20.1/bin/flink" run -d \
+    nohup "$ENV_DIR/flink-1.20.3/bin/flink" run -d \
         -py "$CURRENT_DIR/${QUERIES[$QUERY]}" \
         --pyFiles llm_call.py,helper_functions.py,yolo11n.pt,config.json
 
@@ -145,7 +147,7 @@ for QUERY in "${!QUERIES[@]}"; do
     JOB_ID=""
 
     while [ -z "$JOB_ID" ]; do
-        JOB_ID=$("$ENV_DIR/flink-1.20.1/bin/flink" list | awk -F' : ' -v job="$QUERY" '$3 ~ ("^" job " \\(") { print $2 }')
+        JOB_ID=$("$ENV_DIR/flink-1.20.3/bin/flink" list | awk -F' : ' -v job="$QUERY" '$3 ~ ("^" job " \\(") { print $2 }')
         if [ -z "$JOB_ID" ]; then
             echo "No jobs yet, waiting."
             sleep 5
@@ -158,11 +160,11 @@ for QUERY in "${!QUERIES[@]}"; do
 
     sleep 10
 
-    "$ENV_DIR/flink-1.20.1/bin/flink" cancel $JOB_ID
+    "$ENV_DIR/flink-1.20.3/bin/flink" cancel $JOB_ID
 
     # Stop Flink cluster
     echo "Stopping Flink cluster."
-    "$ENV_DIR/flink-1.20.1/bin/stop-cluster.sh"
+    "$ENV_DIR/flink-1.20.3/bin/stop-cluster.sh"
 done
 
 echo 

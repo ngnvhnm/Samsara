@@ -81,7 +81,7 @@ class MapLLMExtraction(MapFunction):
 
         
         if LLM == "Test":
-            choices = ("None", "QRF6J24", "plate")
+            choices = ("NONE", "QRF6J24", "PLATE")
             answer = choices[np.random.randint(len(choices), size=1)[0]]
             llm = "test"
             time.sleep(0.25)        
@@ -94,11 +94,9 @@ class MapLLMExtraction(MapFunction):
       
         """
             Possible answers of the LLM:
-                - Both the car color and the plate were visible: answer should contain a string with car color and license plate
-                  separated by a whitespace;
-                - When color is not visible: instead of the color, return the string "color"
-                - When plate is not totally not visible (we accept partial plates): return the string "plate"
-                - When no car is visible: return the string "skip"
+                - None
+                - plate
+                - The actual plate
         """
 
         data["llm_time"] = end-start
@@ -106,16 +104,16 @@ class MapLLMExtraction(MapFunction):
         data["error"] = False #Check if answer was invalid
         data["error_reason"] = "" #Why answer was invalid
         data["violated_car_presence"] = "" #Is there a violated car in the image?
-        data["violated_car_plate"] = "" #Plate of the car
+        data["violated_car_plate"] = "" #Plate of the violated car
 
         split_answer = answer.upper().split()
         if len(split_answer) == 1:
+            data["violated_car_plate"] = split_answer[0]
 
-            if split_answer[0] == "None":
+            if split_answer[0] == "NONE":
                 data["violated_car_presence"] = "NO"
             else: 
                 data["violated_car_presence"] = "YES"
-                data["violated_car_plate"] = split_answer[0]
 
         else: #any other case is an error
             data["error"] = True
@@ -141,8 +139,6 @@ class ViolatedPlateFilter(FilterFunction):
             return False
         return True #FilterFunction works with predicates. Return True for values that should be retained 
 
-        """
-        """
 
 class MapAddMetrics(MapFunction):
     def map(self, data):
@@ -151,19 +147,20 @@ class MapAddMetrics(MapFunction):
         result = {}
 
         result["Query"] = "red_light_violation_detection_framework"
-        result["LLM"] = data["llm"] 
+        result["LLM"] = [data["llm"]]
 
-        result["Error"] = data["error"]
-        result["Error_reason"] = data["error_reason"]
+        result["Error"] = [data["error"]]
+        result["Error_reason"] = [data["error_reason"]]
 
-        result["Result"] = {"violated_plate": data["violated_car_plate"]}        
-        result["Car Presence"] = data["violated_car_presence"]
-        result["Ground Truth"] = data["annotation"]
+        result["Result"] = [{"violated_plate": data["violated_car_plate"]}]     
+        result["Car Presence"] = [data["violated_car_presence"]]
+        result["Ground Truth"] = [data["annotation"]]
 
-        result["Sent"] = data["sent"]
+        result["Sent"] = [data["sent"]]
+        result["Ingested"] = [data["in"]]
 
-        result["Frame Latency"] = time.time() - data["in"]
-        result["LLM Latency"] = data["llm_time"]
+        result["Frame Latency"] = [time.time() - data["in"]]
+        result["LLM Latency"] = [data["llm_time"]]
 
 
         return result 
@@ -227,7 +224,7 @@ kafka_source = KafkaSource.builder()\
     .build()
 
 watermark_strategy = WatermarkStrategy.for_monotonous_timestamps().with_timestamp_assigner(lambda event, _ : ujson.loads(event)["timestamp"]) \
-                                        .with_idleness(Time.seconds(5))
+                                .with_idleness(Duration.of_seconds(3))
 
 video_stream = env.from_source(kafka_source, watermark_strategy, "Kafka Source")
 

@@ -20,7 +20,7 @@ fps = int(args.fps)
 
 producer = KafkaProducer(bootstrap_servers=['localhost:9092'])
 
-video_path = "topics/nam_bachelor_thesis/data/cars_repeat/out_redlight"
+video_path = "topics/nam_bachelor_thesis/data/cars_redlight/out_redlight"
 
 def send_message(key, value):
     producer.send(
@@ -56,7 +56,7 @@ while cap.isOpened():
         frame_id,
         ujson.dumps({    
             "frame" : image_encoded.decode(),
-            "violated_plate" : annotation[0],
+            "violated_plate" : "NONE", # if have csv, then "annotation[0]"
             "sent" : time.time(),
             "timestamp" : time.time_ns() // 1_000_000
         }).encode()

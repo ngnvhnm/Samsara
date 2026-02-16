@@ -1,5 +1,5 @@
 {
-	"run_topic": "",
+	"run_topic": "nam_bachelor_thesis",
 	"system": {
 		"input_fps": 30,
 		"window_size": 15,
@@ -11,7 +11,7 @@
 			"kafka_topic": "nam_bachelor_thesis",
 			"video_sender": "topics/nam_bachelor_thesis/data/send_video_redlight.py",
 			"queries": {
-				"red_light_violation_detection_framework": "topics/nam_bachelor_thesis/queries/red_light_violation_detection_framework.py"
+				"red_light_violation_detection_framework": "topics/nam_bachelor_thesis/queries/red_light_violation_detection/red_light_violation_detection_framework.py"
 			}
 
 		}
